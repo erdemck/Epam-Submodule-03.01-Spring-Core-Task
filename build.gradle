@@ -1,5 +1,10 @@
 plugins {
     id 'java'
+    id 'application'
+}
+
+application {
+    mainClass = 'com.epam.gym.Application'
 }
 
 group = 'com.epam.gym'
