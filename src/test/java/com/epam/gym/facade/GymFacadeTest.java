@@ -1,6 +1,7 @@
 package com.epam.gym.facade;
 
 import com.epam.gym.model.Trainee;
+import com.epam.gym.model.Trainer;
 import com.epam.gym.model.TrainingType;
 import com.epam.gym.service.TraineeService;
 import com.epam.gym.service.TrainerService;
@@ -58,5 +59,35 @@ class GymFacadeTest {
         facade.deleteTrainee(5L);
 
         verify(traineeService).delete(5L);
+    }
+
+    @Test
+    void readAndUpdateOperationsDelegateToServices() {
+        Trainee trainee = new Trainee();
+
+        facade.updateTrainee(trainee);
+        facade.getTrainee(1L);
+        facade.getAllTrainees();
+        facade.getTrainer(2L);
+        facade.getAllTrainers();
+        facade.getTraining(3L);
+        facade.getAllTrainings();
+
+        verify(traineeService).update(trainee);
+        verify(traineeService).findById(1L);
+        verify(traineeService).findAll();
+        verify(trainerService).findById(2L);
+        verify(trainerService).findAll();
+        verify(trainingService).findById(3L);
+        verify(trainingService).findAll();
+    }
+
+    @Test
+    void updateTrainerDelegatesToService() {
+        Trainer trainer = new Trainer();
+
+        facade.updateTrainer(trainer);
+
+        verify(trainerService).update(trainer);
     }
 }
