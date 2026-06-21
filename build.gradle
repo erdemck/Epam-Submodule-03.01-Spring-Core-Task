@@ -40,4 +40,6 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // Allow ByteBuddy/Mockito to operate on the newest JDK class file format.
+    systemProperty 'net.bytebuddy.experimental', 'true'
 }
