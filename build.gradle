@@ -1,5 +1,11 @@
 plugins {
     id 'java'
+    id 'application'
+    id 'jacoco'
+}
+
+application {
+    mainClass = 'com.epam.gym.Application'
 }
 
 group = 'com.epam.gym'
@@ -42,4 +48,13 @@ tasks.named('test') {
     useJUnitPlatform()
     // Allow ByteBuddy/Mockito to operate on the newest JDK class file format.
     systemProperty 'net.bytebuddy.experimental', 'true'
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    reports {
+        xml.required = true
+        html.required = true
+    }
 }

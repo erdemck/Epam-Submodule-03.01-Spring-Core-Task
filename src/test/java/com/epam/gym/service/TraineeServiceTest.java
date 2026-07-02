@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,5 +64,28 @@ class TraineeServiceTest {
         when(traineeDao.findById(7L)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> service.update(trainee));
+    }
+
+    @Test
+    void updateSavesKnownTrainee() {
+        Trainee trainee = new Trainee("John", "Smith", LocalDate.of(1990, 1, 1), "home");
+        trainee.setUserId(7L);
+        when(traineeDao.findById(7L)).thenReturn(Optional.of(trainee));
+        when(traineeDao.save(trainee)).thenReturn(trainee);
+
+        assertEquals(trainee, service.update(trainee));
+    }
+
+    @Test
+    void readAndDeleteDelegateToDao() {
+        service.findById(1L);
+        service.findByUsername("John.Smith");
+        service.findAll();
+        service.delete(1L);
+
+        verify(traineeDao).findById(1L);
+        verify(traineeDao).findByUsername("John.Smith");
+        verify(traineeDao).findAll();
+        verify(traineeDao).deleteById(1L);
     }
 }

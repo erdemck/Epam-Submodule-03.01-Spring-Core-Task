@@ -37,4 +37,13 @@ class TrainingServiceTest {
         assertEquals(2L, created.getTrainerId());
         verify(trainingDao).save(any(Training.class));
     }
+
+    @Test
+    void readOperationsDelegateToDao() {
+        service.findById(1L);
+        service.findAll();
+
+        verify(trainingDao).findById(1L);
+        verify(trainingDao).findAll();
+    }
 }
