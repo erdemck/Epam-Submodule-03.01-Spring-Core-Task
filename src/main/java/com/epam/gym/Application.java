@@ -5,7 +5,6 @@ import com.epam.gym.facade.GymFacade;
 import com.epam.gym.model.Trainee;
 import com.epam.gym.model.Trainer;
 import com.epam.gym.model.Training;
-import com.epam.gym.model.TrainingType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -13,9 +12,9 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import java.time.LocalDate;
 
 /**
- * Boots the Spring context and exercises the facade with a full scenario that
- * touches every service operation so the wiring, storage initialisation and the
- * complete CRUD surface can be observed end to end.
+ * Boots the Spring context and exercises the facade against the Hibernate
+ * persistence layer so the wiring and the CRUD surface can be observed end to
+ * end on the embedded database.
  */
 public class Application {
 
@@ -25,51 +24,43 @@ public class Application {
         try (var context = new AnnotationConfigApplicationContext(AppConfig.class)) {
             GymFacade facade = context.getBean(GymFacade.class);
 
-            log.info("=== Storage seeded at start-up ===");
-            log.info("Trainees loaded from storage: {}", facade.getAllTrainees().size());
-            log.info("Trainers loaded from storage: {}", facade.getAllTrainers().size());
-            log.info("Trainings loaded from storage: {}", facade.getAllTrainings().size());
-
             // --- Trainee service: create / select / update / delete ---
             log.info("=== Trainee service ===");
             Trainee trainee = facade.createTrainee("Emily", "Clark",
                     LocalDate.of(1993, 3, 8), "21 River St");
-            log.info("Created trainee '{}' (id {})", trainee.getUsername(), trainee.getUserId());
+            log.info("Created trainee '{}' (id {})", trainee.getUser().getUsername(), trainee.getId());
 
             // Same name again -> username gets a serial suffix to stay unique.
             Trainee duplicate = facade.createTrainee("Emily", "Clark",
                     LocalDate.of(1990, 1, 1), "9 Lake Rd");
-            log.info("Created second Emily Clark, deduplicated username: {}", duplicate.getUsername());
+            log.info("Created second Emily Clark, deduplicated username: {}",
+                    duplicate.getUser().getUsername());
 
-            facade.getTrainee(trainee.getUserId())
+            facade.getTrainee(trainee.getId())
                     .ifPresent(found -> log.info("Selected trainee by id: {}", found));
 
             trainee.setAddress("99 Updated Blvd");
             Trainee updatedTrainee = facade.updateTrainee(trainee);
             log.info("Updated trainee address -> {}", updatedTrainee.getAddress());
 
-            facade.deleteTrainee(duplicate.getUserId());
+            facade.deleteTrainee(duplicate.getId());
             log.info("Deleted duplicate trainee; trainees now: {}", facade.getAllTrainees().size());
 
             // --- Trainer service: create / select / update ---
             log.info("=== Trainer service ===");
-            Trainer trainer = facade.createTrainer("David", "Lee", TrainingType.STRETCHING);
-            log.info("Created trainer '{}' (id {})", trainer.getUsername(), trainer.getUserId());
+            Trainer trainer = facade.createTrainer("David", "Lee", "Stretching");
+            log.info("Created trainer '{}' (id {})", trainer.getUser().getUsername(), trainer.getId());
 
-            facade.getTrainer(trainer.getUserId())
+            facade.getTrainer(trainer.getId())
                     .ifPresent(found -> log.info("Selected trainer by id: {}", found));
-
-            trainer.setSpecialization(TrainingType.RESISTANCE);
-            Trainer updatedTrainer = facade.updateTrainer(trainer);
-            log.info("Updated trainer specialization -> {}", updatedTrainer.getSpecialization());
 
             // --- Training service: create / select ---
             log.info("=== Training service ===");
-            Training training = facade.createTraining(trainee.getUserId(), trainer.getUserId(),
-                    "Evening Stretch", TrainingType.STRETCHING, LocalDate.of(2026, 2, 1), 40);
-            log.info("Created training '{}' (id {})", training.getTrainingName(), training.getTrainingId());
+            Training training = facade.createTraining(trainee.getId(), trainer.getId(),
+                    "Evening Stretch", "Stretching", LocalDate.of(2026, 2, 1), 40);
+            log.info("Created training '{}' (id {})", training.getTrainingName(), training.getId());
 
-            facade.getTraining(training.getTrainingId())
+            facade.getTraining(training.getId())
                     .ifPresent(found -> log.info("Selected training by id: {}", found));
 
             log.info("=== Scenario complete ===");
