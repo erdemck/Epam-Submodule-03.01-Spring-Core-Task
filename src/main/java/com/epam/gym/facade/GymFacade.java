@@ -3,7 +3,6 @@ package com.epam.gym.facade;
 import com.epam.gym.model.Trainee;
 import com.epam.gym.model.Trainer;
 import com.epam.gym.model.Training;
-import com.epam.gym.model.TrainingType;
 import com.epam.gym.service.TraineeService;
 import com.epam.gym.service.TrainerService;
 import com.epam.gym.service.TrainingService;
@@ -59,7 +58,7 @@ public class GymFacade {
 
     // --- Trainer ---
 
-    public Trainer createTrainer(String firstName, String lastName, TrainingType specialization) {
+    public Trainer createTrainer(String firstName, String lastName, String specialization) {
         return trainerService.create(firstName, lastName, specialization);
     }
 
@@ -78,7 +77,7 @@ public class GymFacade {
     // --- Training ---
 
     public Training createTraining(Long traineeId, Long trainerId, String trainingName,
-                                   TrainingType trainingType, LocalDate trainingDate, int trainingDuration) {
+                                   String trainingType, LocalDate trainingDate, int trainingDuration) {
         return trainingService.create(traineeId, trainerId, trainingName,
                 trainingType, trainingDate, trainingDuration);
     }

@@ -29,10 +29,16 @@ repositories {
 
 ext {
     springVersion = '6.2.7'
+    hibernateVersion = '6.4.4.Final'
 }
 
 dependencies {
     implementation "org.springframework:spring-context:${springVersion}"
+    implementation "org.springframework:spring-orm:${springVersion}"
+
+    implementation "org.hibernate.orm:hibernate-core:${hibernateVersion}"
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    runtimeOnly 'com.h2database:h2:2.2.224'
 
     implementation 'org.slf4j:slf4j-api:2.0.13'
     runtimeOnly 'ch.qos.logback:logback-classic:1.5.6'
@@ -51,10 +57,17 @@ tasks.named('test') {
     finalizedBy tasks.named('jacocoTestReport')
 }
 
+// The bootstrap/demo entry point is exercised manually via `gradle run`; it is
+// excluded from coverage so the metric reflects the business and persistence code.
+def coverageExclusions = ['com/epam/gym/Application.class']
+
 tasks.named('jacocoTestReport') {
     dependsOn tasks.named('test')
     reports {
         xml.required = true
         html.required = true
     }
+    classDirectories.setFrom(files(sourceSets.main.output.classesDirs.collect {
+        fileTree(dir: it, exclude: coverageExclusions)
+    }))
 }

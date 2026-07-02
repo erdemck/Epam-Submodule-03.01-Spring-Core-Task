@@ -1,24 +1,24 @@
 package com.epam.gym.dao;
 
 import com.epam.gym.model.Trainee;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 
-import java.util.Map;
+import java.util.Optional;
 
+/**
+ * Data-access object for {@link Trainee} profiles.
+ */
 @Repository
-public class TraineeDao extends AbstractUserDao<Trainee> {
+public class TraineeDao extends AbstractHibernateDao<Trainee> {
 
-    private Map<Long, Trainee> storage;
-
-    @Autowired
-    public void setStorage(@Qualifier("traineeStorage") Map<Long, Trainee> storage) {
-        this.storage = storage;
+    public TraineeDao() {
+        super(Trainee.class);
     }
 
-    @Override
-    protected Map<Long, Trainee> getStorage() {
-        return storage;
+    public Optional<Trainee> findByUsername(String username) {
+        return session()
+                .createQuery("from Trainee t where t.user.username = :username", Trainee.class)
+                .setParameter("username", username)
+                .uniqueResultOptional();
     }
 }
