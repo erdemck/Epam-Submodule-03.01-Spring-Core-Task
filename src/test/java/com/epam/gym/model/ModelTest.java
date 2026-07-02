@@ -6,101 +6,151 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Plain unit checks for the entity accessors, identity semantics and string
+ * representations. No persistence context is involved.
+ */
 class ModelTest {
 
     @Test
-    void traineeHoldsAllFields() {
-        Trainee trainee = new Trainee("John", "Smith", LocalDate.of(1990, 1, 1), "home");
-        trainee.setUserId(1L);
-        trainee.setUsername("John.Smith");
-        trainee.setPassword("secret1234");
-        trainee.setActive(true);
-        trainee.setAddress("new address");
-        trainee.setDateOfBirth(LocalDate.of(1991, 2, 2));
+    void userHoldsAccountData() {
+        User user = new User("John", "Smith");
+        user.setId(1L);
+        user.setUsername("John.Smith");
+        user.setPassword("secret1234");
+        user.setActive(true);
 
-        assertEquals(1L, trainee.getUserId());
-        assertEquals("John", trainee.getFirstName());
-        assertEquals("Smith", trainee.getLastName());
-        assertEquals("John.Smith", trainee.getUsername());
-        assertEquals("secret1234", trainee.getPassword());
-        assertTrue(trainee.isActive());
-        assertEquals("new address", trainee.getAddress());
-        assertEquals(LocalDate.of(1991, 2, 2), trainee.getDateOfBirth());
-        assertTrue(trainee.toString().contains("John.Smith"));
+        assertEquals("John", user.getFirstName());
+        assertEquals("Smith", user.getLastName());
+        assertEquals("John.Smith", user.getUsername());
+        assertEquals("secret1234", user.getPassword());
+        assertTrue(user.isActive());
+        assertTrue(user.toString().contains("John.Smith"));
     }
 
     @Test
-    void traineeEqualityIsBasedOnId() {
-        Trainee a = new Trainee();
-        a.setUserId(1L);
-        Trainee b = new Trainee();
-        b.setUserId(1L);
-        Trainee c = new Trainee();
-        c.setUserId(2L);
+    void traineeExposesUserAndProfile() {
+        User user = new User("Emily", "Clark");
+        Trainee trainee = new Trainee(user, LocalDate.of(1993, 3, 8), "21 River St");
+        trainee.setId(5L);
+
+        assertEquals(user, trainee.getUser());
+        assertEquals(LocalDate.of(1993, 3, 8), trainee.getDateOfBirth());
+        assertEquals("21 River St", trainee.getAddress());
+        assertNotNull(trainee.getTrainers());
+        assertTrue(trainee.toString().contains("Trainee"));
+    }
+
+    @Test
+    void trainerExposesUserAndSpecialization() {
+        User user = new User("David", "Lee");
+        TrainingType type = new TrainingType("Stretching");
+        type.setId(3L);
+        Trainer trainer = new Trainer(user, type);
+        trainer.setId(7L);
+
+        assertEquals(user, trainer.getUser());
+        assertEquals(type, trainer.getSpecialization());
+        assertNotNull(trainer.getTrainees());
+        assertTrue(trainer.toString().contains("Stretching"));
+    }
+
+    @Test
+    void trainingLinksTraineeTrainerAndType() {
+        Trainee trainee = new Trainee(new User("Emily", "Clark"), LocalDate.now(), "addr");
+        trainee.setId(1L);
+        Trainer trainer = new Trainer(new User("David", "Lee"), new TrainingType("Fitness"));
+        trainer.setId(2L);
+        TrainingType type = new TrainingType("Fitness");
+        Training training = new Training(trainee, trainer, "Morning Fitness", type,
+                LocalDate.of(2026, 2, 1), 45);
+        training.setId(9L);
+
+        assertEquals(trainee, training.getTrainee());
+        assertEquals(trainer, training.getTrainer());
+        assertEquals("Morning Fitness", training.getTrainingName());
+        assertEquals(type, training.getTrainingType());
+        assertEquals(LocalDate.of(2026, 2, 1), training.getTrainingDate());
+        assertEquals(45, training.getTrainingDuration());
+    }
+
+    @Test
+    void identityIsBasedOnId() {
+        TrainingType a = new TrainingType("Yoga");
+        a.setId(1L);
+        TrainingType b = new TrainingType("Yoga");
+        b.setId(1L);
+        TrainingType c = new TrainingType("Yoga");
+        c.setId(2L);
 
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
         assertNotEquals(a, c);
-        assertNotEquals(a, "not a trainee");
     }
 
     @Test
-    void trainerHoldsAllFields() {
-        Trainer trainer = new Trainer("Arnold", "Strong", TrainingType.FITNESS);
-        trainer.setUserId(2L);
-        trainer.setUsername("Arnold.Strong");
-        trainer.setSpecialization(TrainingType.YOGA);
+    void settersAssignEveryField() {
+        User user = new User();
+        user.setFirstName("Nina");
+        user.setLastName("Ray");
+        assertEquals("Nina", user.getFirstName());
+        assertEquals("Ray", user.getLastName());
 
-        assertEquals(2L, trainer.getUserId());
-        assertEquals(TrainingType.YOGA, trainer.getSpecialization());
-        assertTrue(trainer.toString().contains("Arnold.Strong"));
+        TrainingType type = new TrainingType();
+        type.setName("Fitness");
+        assertEquals("Fitness", type.getName());
+
+        Trainee trainee = new Trainee();
+        trainee.setUser(user);
+        trainee.setDateOfBirth(LocalDate.of(2000, 1, 1));
+        trainee.setAddress("Main St");
+        trainee.setTrainers(new java.util.HashSet<>());
+        assertEquals(user, trainee.getUser());
+        assertEquals("Main St", trainee.getAddress());
+        assertTrue(trainee.getTrainers().isEmpty());
+
+        Trainer trainer = new Trainer();
+        trainer.setUser(user);
+        trainer.setSpecialization(type);
+        trainer.setTrainees(new java.util.HashSet<>());
+        assertEquals(type, trainer.getSpecialization());
+        assertTrue(trainer.getTrainees().isEmpty());
+
+        Training training = new Training();
+        training.setTrainee(trainee);
+        training.setTrainer(trainer);
+        training.setTrainingName("Session");
+        training.setTrainingType(type);
+        training.setTrainingDate(LocalDate.of(2026, 5, 5));
+        training.setTrainingDuration(30);
+        assertEquals(trainee, training.getTrainee());
+        assertEquals(trainer, training.getTrainer());
+        assertEquals("Session", training.getTrainingName());
+        assertEquals(30, training.getTrainingDuration());
+        assertTrue(training.toString().contains("Session"));
     }
 
     @Test
-    void trainerEqualityIsBasedOnId() {
-        Trainer a = new Trainer();
-        a.setUserId(5L);
-        Trainer b = new Trainer();
-        b.setUserId(5L);
+    void equalsHandlesNullAndOtherTypes() {
+        User user = new User("A", "B");
+        user.setId(1L);
+        assertEquals(user, user);
+        assertNotEquals(user, null);
+        assertNotEquals(user, "not-a-user");
 
-        assertEquals(a, b);
-        assertEquals(a.hashCode(), b.hashCode());
-        assertNotEquals(a, new Trainer());
-    }
+        Trainee trainee = new Trainee();
+        trainee.setId(1L);
+        assertNotEquals(trainee, new Trainee());
 
-    @Test
-    void trainingHoldsAllFields() {
-        Training training = new Training(1L, 2L, "Morning",
-                TrainingType.FITNESS, LocalDate.of(2026, 1, 1), 60);
-        training.setTrainingId(9L);
-        training.setTraineeId(3L);
-        training.setTrainerId(4L);
-        training.setTrainingName("Evening");
-        training.setTrainingType(TrainingType.ZUMBA);
-        training.setTrainingDate(LocalDate.of(2026, 2, 2));
-        training.setTrainingDuration(45);
+        Trainer trainer = new Trainer();
+        trainer.setId(1L);
+        assertNotEquals(trainer, new Trainer());
 
-        assertEquals(9L, training.getTrainingId());
-        assertEquals(3L, training.getTraineeId());
-        assertEquals(4L, training.getTrainerId());
-        assertEquals("Evening", training.getTrainingName());
-        assertEquals(TrainingType.ZUMBA, training.getTrainingType());
-        assertEquals(LocalDate.of(2026, 2, 2), training.getTrainingDate());
-        assertEquals(45, training.getTrainingDuration());
-        assertTrue(training.toString().contains("Evening"));
-    }
-
-    @Test
-    void trainingEqualityIsBasedOnId() {
-        Training a = new Training();
-        a.setTrainingId(1L);
-        Training b = new Training();
-        b.setTrainingId(1L);
-
-        assertEquals(a, b);
-        assertEquals(a.hashCode(), b.hashCode());
-        assertNotEquals(a, new Training());
+        Training training = new Training();
+        training.setId(1L);
+        assertNotEquals(training, new Training());
     }
 }
