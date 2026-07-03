@@ -3,9 +3,11 @@ package com.epam.gym.service;
 import com.epam.gym.dao.TrainerDao;
 import com.epam.gym.dao.TrainingTypeDao;
 import com.epam.gym.dao.UserDao;
+import com.epam.gym.exception.AuthenticationException;
 import com.epam.gym.model.Trainer;
 import com.epam.gym.model.TrainingType;
 import com.epam.gym.model.User;
+import com.epam.gym.util.ValidationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +43,9 @@ public class TrainerService {
 
     @Transactional
     public Trainer create(String firstName, String lastName, String specializationName) {
+        ValidationUtils.requireText(firstName, "First name");
+        ValidationUtils.requireText(lastName, "Last name");
+
         TrainingType specialization = trainingTypeDao.findByName(specializationName)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown training type: " + specializationName));
 
@@ -77,5 +82,43 @@ public class TrainerService {
     @Transactional(readOnly = true)
     public List<Trainer> findAll() {
         return trainerDao.findAll();
+    }
+
+    /**
+     * Returns true if the username and password match a trainer.
+     */
+    @Transactional(readOnly = true)
+    public boolean authenticate(String username, String password) {
+        return trainerDao.findByUsername(username)
+                .map(trainer -> trainer.getUser().getPassword().equals(password))
+                .orElse(false);
+    }
+
+    /**
+     * Returns the trainer with this username after the credentials are checked.
+     */
+    @Transactional(readOnly = true)
+    public Trainer getByUsername(String username, String password) {
+        Trainer trainer = authenticated(username, password);
+        log.info("Selected trainer profile '{}'", username);
+        return trainer;
+    }
+
+    @Transactional
+    public void changePassword(String username, String oldPassword, String newPassword) {
+        ValidationUtils.requireText(newPassword, "New password");
+        Trainer trainer = authenticated(username, oldPassword);
+        trainer.getUser().setPassword(newPassword);
+        trainerDao.update(trainer);
+        log.info("Changed password for trainer '{}'", username);
+    }
+
+    private Trainer authenticated(String username, String password) {
+        Trainer trainer = trainerDao.findByUsername(username)
+                .orElseThrow(() -> new AuthenticationException("Unknown trainer: " + username));
+        if (!trainer.getUser().getPassword().equals(password)) {
+            throw new AuthenticationException("Invalid credentials for trainer: " + username);
+        }
+        return trainer;
     }
 }
