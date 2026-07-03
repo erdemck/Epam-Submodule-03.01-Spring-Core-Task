@@ -56,6 +56,18 @@ public class GymFacade {
         return traineeService.findAll();
     }
 
+    public boolean authenticateTrainee(String username, String password) {
+        return traineeService.authenticate(username, password);
+    }
+
+    public Trainee getTraineeByUsername(String username, String password) {
+        return traineeService.getByUsername(username, password);
+    }
+
+    public void changeTraineePassword(String username, String oldPassword, String newPassword) {
+        traineeService.changePassword(username, oldPassword, newPassword);
+    }
+
     // --- Trainer ---
 
     public Trainer createTrainer(String firstName, String lastName, String specialization) {
@@ -72,6 +84,18 @@ public class GymFacade {
 
     public List<Trainer> getAllTrainers() {
         return trainerService.findAll();
+    }
+
+    public boolean authenticateTrainer(String username, String password) {
+        return trainerService.authenticate(username, password);
+    }
+
+    public Trainer getTrainerByUsername(String username, String password) {
+        return trainerService.getByUsername(username, password);
+    }
+
+    public void changeTrainerPassword(String username, String oldPassword, String newPassword) {
+        trainerService.changePassword(username, oldPassword, newPassword);
     }
 
     // --- Training ---

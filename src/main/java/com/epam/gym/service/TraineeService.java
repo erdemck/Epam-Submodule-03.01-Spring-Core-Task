@@ -2,8 +2,10 @@ package com.epam.gym.service;
 
 import com.epam.gym.dao.TraineeDao;
 import com.epam.gym.dao.UserDao;
+import com.epam.gym.exception.AuthenticationException;
 import com.epam.gym.model.Trainee;
 import com.epam.gym.model.User;
+import com.epam.gym.util.ValidationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +39,9 @@ public class TraineeService {
 
     @Transactional
     public Trainee create(String firstName, String lastName, LocalDate dateOfBirth, String address) {
+        ValidationUtils.requireText(firstName, "First name");
+        ValidationUtils.requireText(lastName, "Last name");
+
         User user = new User(firstName, lastName);
         user.setUsername(usernameGenerator.generate(firstName, lastName, userDao::existsByUsername));
         user.setPassword(passwordGenerator.generate());
@@ -76,5 +81,43 @@ public class TraineeService {
     @Transactional(readOnly = true)
     public List<Trainee> findAll() {
         return traineeDao.findAll();
+    }
+
+    /**
+     * Returns true if the username and password match a trainee.
+     */
+    @Transactional(readOnly = true)
+    public boolean authenticate(String username, String password) {
+        return traineeDao.findByUsername(username)
+                .map(trainee -> trainee.getUser().getPassword().equals(password))
+                .orElse(false);
+    }
+
+    /**
+     * Returns the trainee with this username after the credentials are checked.
+     */
+    @Transactional(readOnly = true)
+    public Trainee getByUsername(String username, String password) {
+        Trainee trainee = authenticated(username, password);
+        log.info("Selected trainee profile '{}'", username);
+        return trainee;
+    }
+
+    @Transactional
+    public void changePassword(String username, String oldPassword, String newPassword) {
+        ValidationUtils.requireText(newPassword, "New password");
+        Trainee trainee = authenticated(username, oldPassword);
+        trainee.getUser().setPassword(newPassword);
+        traineeDao.update(trainee);
+        log.info("Changed password for trainee '{}'", username);
+    }
+
+    private Trainee authenticated(String username, String password) {
+        Trainee trainee = traineeDao.findByUsername(username)
+                .orElseThrow(() -> new AuthenticationException("Unknown trainee: " + username));
+        if (!trainee.getUser().getPassword().equals(password)) {
+            throw new AuthenticationException("Invalid credentials for trainee: " + username);
+        }
+        return trainee;
     }
 }
