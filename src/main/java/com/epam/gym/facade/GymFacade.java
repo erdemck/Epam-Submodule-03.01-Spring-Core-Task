@@ -82,6 +82,26 @@ public class GymFacade {
         traineeService.deleteByUsername(username, password);
     }
 
+    public List<Training> getTraineeTrainings(String username, String password, LocalDate from,
+                                              LocalDate to, String trainerName, String trainingType) {
+        return traineeService.getTrainings(username, password, from, to, trainerName, trainingType);
+    }
+
+    public Training addTraining(String username, String password, String trainerUsername,
+                                String trainingName, String trainingType,
+                                LocalDate trainingDate, int trainingDuration) {
+        return traineeService.addTraining(username, password, trainerUsername, trainingName,
+                trainingType, trainingDate, trainingDuration);
+    }
+
+    public List<Trainer> getUnassignedTrainers(String username, String password) {
+        return traineeService.getUnassignedTrainers(username, password);
+    }
+
+    public Trainee updateTraineeTrainers(String username, String password, List<String> trainerUsernames) {
+        return traineeService.updateTrainers(username, password, trainerUsernames);
+    }
+
     // --- Trainer ---
 
     public Trainer createTrainer(String firstName, String lastName, String specialization) {
@@ -119,6 +139,11 @@ public class GymFacade {
 
     public void changeTrainerPassword(String username, String oldPassword, String newPassword) {
         trainerService.changePassword(username, oldPassword, newPassword);
+    }
+
+    public List<Training> getTrainerTrainings(String username, String password, LocalDate from,
+                                              LocalDate to, String traineeName) {
+        return trainerService.getTrainings(username, password, from, to, traineeName);
     }
 
     // --- Training ---
