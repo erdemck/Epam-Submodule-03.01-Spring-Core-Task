@@ -1,10 +1,15 @@
 package com.epam.gym.service;
 
 import com.epam.gym.dao.TraineeDao;
+import com.epam.gym.dao.TrainerDao;
 import com.epam.gym.dao.TrainingDao;
+import com.epam.gym.dao.TrainingTypeDao;
 import com.epam.gym.dao.UserDao;
 import com.epam.gym.exception.AuthenticationException;
 import com.epam.gym.model.Trainee;
+import com.epam.gym.model.Trainer;
+import com.epam.gym.model.Training;
+import com.epam.gym.model.TrainingType;
 import com.epam.gym.model.User;
 import com.epam.gym.util.ValidationUtils;
 import org.slf4j.Logger;
@@ -14,8 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class TraineeService {
@@ -23,19 +30,25 @@ public class TraineeService {
     private static final Logger log = LoggerFactory.getLogger(TraineeService.class);
 
     private final TraineeDao traineeDao;
+    private final TrainerDao trainerDao;
     private final TrainingDao trainingDao;
+    private final TrainingTypeDao trainingTypeDao;
     private final UserDao userDao;
     private final UsernameGenerator usernameGenerator;
     private final PasswordGenerator passwordGenerator;
 
     @Autowired
     public TraineeService(TraineeDao traineeDao,
+                          TrainerDao trainerDao,
                           TrainingDao trainingDao,
+                          TrainingTypeDao trainingTypeDao,
                           UserDao userDao,
                           UsernameGenerator usernameGenerator,
                           PasswordGenerator passwordGenerator) {
         this.traineeDao = traineeDao;
+        this.trainerDao = trainerDao;
         this.trainingDao = trainingDao;
+        this.trainingTypeDao = trainingTypeDao;
         this.userDao = userDao;
         this.usernameGenerator = usernameGenerator;
         this.passwordGenerator = passwordGenerator;
@@ -162,6 +175,67 @@ public class TraineeService {
         trainee.getTrainers().clear();
         traineeDao.delete(trainee);
         log.info("Deleted trainee '{}'", username);
+    }
+
+    /**
+     * Returns the trainings of an authenticated trainee that match the criteria.
+     * Any criterion may be null to skip it.
+     */
+    @Transactional(readOnly = true)
+    public List<Training> getTrainings(String username, String password, LocalDate from, LocalDate to,
+                                       String trainerName, String trainingTypeName) {
+        authenticated(username, password);
+        return trainingDao.findByTraineeCriteria(username, from, to, trainerName, trainingTypeName);
+    }
+
+    /**
+     * Adds a training for an authenticated trainee and assigns the trainer to
+     * the trainee if it is not linked yet.
+     */
+    @Transactional
+    public Training addTraining(String username, String password, String trainerUsername,
+                                String trainingName, String trainingTypeName,
+                                LocalDate trainingDate, int trainingDuration) {
+        ValidationUtils.requireText(trainingName, "Training name");
+        Trainee trainee = authenticated(username, password);
+        Trainer trainer = trainerDao.findByUsername(trainerUsername)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown trainer: " + trainerUsername));
+        TrainingType trainingType = trainingTypeDao.findByName(trainingTypeName)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown training type: " + trainingTypeName));
+
+        trainee.getTrainers().add(trainer);
+        Training saved = trainingDao.save(new Training(trainee, trainer, trainingName,
+                trainingType, trainingDate, trainingDuration));
+        log.info("Added training '{}' for trainee '{}' with trainer '{}'",
+                trainingName, username, trainerUsername);
+        return saved;
+    }
+
+    /**
+     * Returns the trainers that are not yet assigned to an authenticated trainee.
+     */
+    @Transactional(readOnly = true)
+    public List<Trainer> getUnassignedTrainers(String username, String password) {
+        authenticated(username, password);
+        return trainerDao.findUnassignedForTrainee(username);
+    }
+
+    /**
+     * Replaces the trainer list of an authenticated trainee with the trainers
+     * that match the given usernames.
+     */
+    @Transactional
+    public Trainee updateTrainers(String username, String password, List<String> trainerUsernames) {
+        Trainee trainee = authenticated(username, password);
+        Set<Trainer> trainers = new LinkedHashSet<>();
+        for (String trainerUsername : trainerUsernames) {
+            trainers.add(trainerDao.findByUsername(trainerUsername)
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown trainer: " + trainerUsername)));
+        }
+        trainee.setTrainers(trainers);
+        Trainee saved = traineeDao.update(trainee);
+        log.info("Updated trainer list for trainee '{}' ({} trainers)", username, trainers.size());
+        return saved;
     }
 
     private Trainee authenticated(String username, String password) {

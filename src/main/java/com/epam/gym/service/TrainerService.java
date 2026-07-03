@@ -1,10 +1,12 @@
 package com.epam.gym.service;
 
 import com.epam.gym.dao.TrainerDao;
+import com.epam.gym.dao.TrainingDao;
 import com.epam.gym.dao.TrainingTypeDao;
 import com.epam.gym.dao.UserDao;
 import com.epam.gym.exception.AuthenticationException;
 import com.epam.gym.model.Trainer;
+import com.epam.gym.model.Training;
 import com.epam.gym.model.TrainingType;
 import com.epam.gym.model.User;
 import com.epam.gym.util.ValidationUtils;
@@ -14,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,6 +26,7 @@ public class TrainerService {
     private static final Logger log = LoggerFactory.getLogger(TrainerService.class);
 
     private final TrainerDao trainerDao;
+    private final TrainingDao trainingDao;
     private final TrainingTypeDao trainingTypeDao;
     private final UserDao userDao;
     private final UsernameGenerator usernameGenerator;
@@ -30,11 +34,13 @@ public class TrainerService {
 
     @Autowired
     public TrainerService(TrainerDao trainerDao,
+                          TrainingDao trainingDao,
                           TrainingTypeDao trainingTypeDao,
                           UserDao userDao,
                           UsernameGenerator usernameGenerator,
                           PasswordGenerator passwordGenerator) {
         this.trainerDao = trainerDao;
+        this.trainingDao = trainingDao;
         this.trainingTypeDao = trainingTypeDao;
         this.userDao = userDao;
         this.usernameGenerator = usernameGenerator;
@@ -133,6 +139,17 @@ public class TrainerService {
         Trainer saved = trainerDao.update(trainer);
         log.info("Updated trainer profile '{}'", username);
         return saved;
+    }
+
+    /**
+     * Returns the trainings of an authenticated trainer that match the criteria.
+     * Any criterion may be null to skip it.
+     */
+    @Transactional(readOnly = true)
+    public List<Training> getTrainings(String username, String password, LocalDate from, LocalDate to,
+                                       String traineeName) {
+        authenticated(username, password);
+        return trainingDao.findByTrainerCriteria(username, from, to, traineeName);
     }
 
     /**
