@@ -113,6 +113,42 @@ public class TrainerService {
         log.info("Changed password for trainer '{}'", username);
     }
 
+    /**
+     * Updates the profile fields of an authenticated trainer.
+     */
+    @Transactional
+    public Trainer updateProfile(String username, String password,
+                                 String firstName, String lastName, String specializationName) {
+        ValidationUtils.requireText(firstName, "First name");
+        ValidationUtils.requireText(lastName, "Last name");
+
+        TrainingType specialization = trainingTypeDao.findByName(specializationName)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown training type: " + specializationName));
+
+        Trainer trainer = authenticated(username, password);
+        trainer.getUser().setFirstName(firstName);
+        trainer.getUser().setLastName(lastName);
+        trainer.setSpecialization(specialization);
+
+        Trainer saved = trainerDao.update(trainer);
+        log.info("Updated trainer profile '{}'", username);
+        return saved;
+    }
+
+    /**
+     * Flips the active flag of an authenticated trainer. This action is not
+     * idempotent: each call switches the profile to the opposite state.
+     */
+    @Transactional
+    public boolean toggleActivation(String username, String password) {
+        Trainer trainer = authenticated(username, password);
+        boolean active = !trainer.getUser().isActive();
+        trainer.getUser().setActive(active);
+        trainerDao.update(trainer);
+        log.info("Trainer '{}' active status set to {}", username, active);
+        return active;
+    }
+
     private Trainer authenticated(String username, String password) {
         Trainer trainer = trainerDao.findByUsername(username)
                 .orElseThrow(() -> new AuthenticationException("Unknown trainer: " + username));

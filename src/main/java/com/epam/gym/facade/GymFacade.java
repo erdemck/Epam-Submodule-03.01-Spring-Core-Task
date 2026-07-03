@@ -68,6 +68,20 @@ public class GymFacade {
         traineeService.changePassword(username, oldPassword, newPassword);
     }
 
+    public Trainee updateTraineeProfile(String username, String password,
+                                        String firstName, String lastName,
+                                        LocalDate dateOfBirth, String address) {
+        return traineeService.updateProfile(username, password, firstName, lastName, dateOfBirth, address);
+    }
+
+    public boolean toggleTraineeActivation(String username, String password) {
+        return traineeService.toggleActivation(username, password);
+    }
+
+    public void deleteTraineeByUsername(String username, String password) {
+        traineeService.deleteByUsername(username, password);
+    }
+
     // --- Trainer ---
 
     public Trainer createTrainer(String firstName, String lastName, String specialization) {
@@ -92,6 +106,15 @@ public class GymFacade {
 
     public Trainer getTrainerByUsername(String username, String password) {
         return trainerService.getByUsername(username, password);
+    }
+
+    public Trainer updateTrainerProfile(String username, String password,
+                                        String firstName, String lastName, String specialization) {
+        return trainerService.updateProfile(username, password, firstName, lastName, specialization);
+    }
+
+    public boolean toggleTrainerActivation(String username, String password) {
+        return trainerService.toggleActivation(username, password);
     }
 
     public void changeTrainerPassword(String username, String oldPassword, String newPassword) {

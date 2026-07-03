@@ -1,6 +1,7 @@
 package com.epam.gym.service;
 
 import com.epam.gym.dao.TraineeDao;
+import com.epam.gym.dao.TrainingDao;
 import com.epam.gym.dao.UserDao;
 import com.epam.gym.exception.AuthenticationException;
 import com.epam.gym.model.Trainee;
@@ -22,16 +23,19 @@ public class TraineeService {
     private static final Logger log = LoggerFactory.getLogger(TraineeService.class);
 
     private final TraineeDao traineeDao;
+    private final TrainingDao trainingDao;
     private final UserDao userDao;
     private final UsernameGenerator usernameGenerator;
     private final PasswordGenerator passwordGenerator;
 
     @Autowired
     public TraineeService(TraineeDao traineeDao,
+                          TrainingDao trainingDao,
                           UserDao userDao,
                           UsernameGenerator usernameGenerator,
                           PasswordGenerator passwordGenerator) {
         this.traineeDao = traineeDao;
+        this.trainingDao = trainingDao;
         this.userDao = userDao;
         this.usernameGenerator = usernameGenerator;
         this.passwordGenerator = passwordGenerator;
@@ -110,6 +114,54 @@ public class TraineeService {
         trainee.getUser().setPassword(newPassword);
         traineeDao.update(trainee);
         log.info("Changed password for trainee '{}'", username);
+    }
+
+    /**
+     * Updates the profile fields of an authenticated trainee.
+     */
+    @Transactional
+    public Trainee updateProfile(String username, String password,
+                                 String firstName, String lastName,
+                                 LocalDate dateOfBirth, String address) {
+        ValidationUtils.requireText(firstName, "First name");
+        ValidationUtils.requireText(lastName, "Last name");
+
+        Trainee trainee = authenticated(username, password);
+        trainee.getUser().setFirstName(firstName);
+        trainee.getUser().setLastName(lastName);
+        trainee.setDateOfBirth(dateOfBirth);
+        trainee.setAddress(address);
+
+        Trainee saved = traineeDao.update(trainee);
+        log.info("Updated trainee profile '{}'", username);
+        return saved;
+    }
+
+    /**
+     * Flips the active flag of an authenticated trainee. This action is not
+     * idempotent: each call switches the profile to the opposite state.
+     */
+    @Transactional
+    public boolean toggleActivation(String username, String password) {
+        Trainee trainee = authenticated(username, password);
+        boolean active = !trainee.getUser().isActive();
+        trainee.getUser().setActive(active);
+        traineeDao.update(trainee);
+        log.info("Trainee '{}' active status set to {}", username, active);
+        return active;
+    }
+
+    /**
+     * Hard-deletes an authenticated trainee. Its trainings are removed first so
+     * the profile can be deleted with its trainer links.
+     */
+    @Transactional
+    public void deleteByUsername(String username, String password) {
+        Trainee trainee = authenticated(username, password);
+        trainingDao.deleteByTrainee(trainee);
+        trainee.getTrainers().clear();
+        traineeDao.delete(trainee);
+        log.info("Deleted trainee '{}'", username);
     }
 
     private Trainee authenticated(String username, String password) {
